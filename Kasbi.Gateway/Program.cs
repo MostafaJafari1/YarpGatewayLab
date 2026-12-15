@@ -1,3 +1,5 @@
+using Yarp.ReverseProxy.Health;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // بررسی بارگذاری تنظیمات یارپ
@@ -17,6 +19,13 @@ foreach (var route in proxyConfig.GetSection("Routes").GetChildren())
 builder.Services
     .AddReverseProxy()
     .LoadFromConfig(proxyConfig);
+
+// تنظیم بازه و حداقل نمونه برای هر مقصد در آزمایش محلی
+builder.Services.Configure<TransportFailureRateHealthPolicyOptions>(options =>
+{
+    options.DetectionWindowSize = TimeSpan.FromSeconds(30);
+    options.MinimalTotalCountThreshold = 3;
+});
 
 var app = builder.Build();
 
