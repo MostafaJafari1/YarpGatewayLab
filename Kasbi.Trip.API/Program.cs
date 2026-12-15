@@ -2,35 +2,86 @@ var builder = WebApplication.CreateBuilder(args);
 
 var app = builder.Build();
 
-// دریافت اطلاعات سفر به همراه مشخصات اینستنس پردازش‌کننده
-app.MapGet("/api/trips/{id:int}", (int id, HttpContext context) =>
+// نگهداری تعداد درخواست‌های در حال پردازش این اینستنس
+int activeRequests = 0;
+
+// نگهداری مجموع درخواست‌های دریافت‌شده این اینستنس
+long totalRequests = 0;
+
+// دریافت اطلاعات سفر
+app.MapGet("/api/trips/{id:int}", async (
+    int id,
+    HttpContext context) =>
+{
+    // دریافت پورت اینستنس فعلی
+    int port = context.Connection.LocalPort;
+
+    // شبیه‌سازی سرعت متفاوت سرورها
+    int delay = port switch
+    {
+        7001 => 100,
+        7002 => 2000,
+        7003 => 100,
+        _ => 100
+    };
+
+    // افزایش شمارنده‌ها به‌صورت Thread-Safe
+    int currentActiveRequests =
+        Interlocked.Increment(ref activeRequests);
+
+    long currentTotalRequests =
+        Interlocked.Increment(ref totalRequests);
+
+    try
+    {
+        // نمایش وضعیت فعلی سرور
+        Console.WriteLine(
+            $"Port: {port} | " +
+            $"Active: {currentActiveRequests} | " +
+            $"Total: {currentTotalRequests} | " +
+            $"Delay: {delay}ms");
+
+        // شبیه‌سازی پردازش درخواست
+        await Task.Delay(delay, context.RequestAborted);
+
+        // بازگرداندن اطلاعات سفر و وضعیت سرور
+        return Results.Ok(new
+        {
+            TripId = id,
+            PassengerName = "Ali",
+            Origin = "Vanak Square",
+            Destination = "Azadi Square",
+            Price = 150000,
+            Status = "Requested",
+
+            ServiceName = "Kasbi.Trip.API",
+            InstancePort = port,
+            ProcessId = Environment.ProcessId,
+
+            DelayMs = delay,
+            ActiveRequestsAtStart = currentActiveRequests,
+            TotalRequests = currentTotalRequests,
+
+            Timestamp = DateTime.UtcNow
+        });
+    }
+    finally
+    {
+        // کاهش تعداد درخواست‌های فعال حتی در صورت بروز خطا
+        Interlocked.Decrement(ref activeRequests);
+    }
+});
+
+// مشاهده آمار مستقل هر اینستنس
+app.MapGet("/metrics/requests", (HttpContext context) =>
 {
     return Results.Ok(new
     {
-        TripId = id,
-        PassengerName = "Ali",
-        Origin = "Vanak Square",
-        Destination = "Azadi Square",
-        Price = 150000,
-        Status = "Requested",
-
-        // نام سرویس
-        ServiceName = "Kasbi.Trip.API",
-
-        // پورت اینستنس فعلی
         InstancePort = context.Connection.LocalPort,
-
-        // شناسه پردازش سیستم‌عامل
         ProcessId = Environment.ProcessId,
-
-        // نام ماشین میزبان
-        MachineName = Environment.MachineName,
-
-        // زمان پردازش درخواست
-        Timestamp = DateTime.UtcNow
+        ActiveRequests = Volatile.Read(ref activeRequests),
+        TotalRequests = Interlocked.Read(ref totalRequests)
     });
 });
 
 app.Run();
-
-
