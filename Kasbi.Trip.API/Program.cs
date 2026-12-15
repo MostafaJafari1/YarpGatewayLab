@@ -1,12 +1,18 @@
 var builder = WebApplication.CreateBuilder(args);
 
+// ثبت سرویس بررسی سلامت
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
-// نگهداری تعداد درخواست‌های در حال پردازش این اینستنس
+// نگهداری تعداد درخواست‌های فعال
 int activeRequests = 0;
 
-// نگهداری مجموع درخواست‌های دریافت‌شده این اینستنس
+// نگهداری مجموع درخواست‌های دریافت‌شده
 long totalRequests = 0;
+
+// تعریف اندپوینت بررسی سلامت
+app.MapHealthChecks("/health");
 
 // دریافت اطلاعات سفر
 app.MapGet("/api/trips/{id:int}", async (
@@ -41,10 +47,10 @@ app.MapGet("/api/trips/{id:int}", async (
             $"Total: {currentTotalRequests} | " +
             $"Delay: {delay}ms");
 
-        // شبیه‌سازی پردازش درخواست
+        // شبیه‌سازی زمان پردازش
         await Task.Delay(delay, context.RequestAborted);
 
-        // بازگرداندن اطلاعات سفر و وضعیت سرور
+        // بازگرداندن اطلاعات سفر
         return Results.Ok(new
         {
             TripId = id,
@@ -67,7 +73,7 @@ app.MapGet("/api/trips/{id:int}", async (
     }
     finally
     {
-        // کاهش تعداد درخواست‌های فعال حتی در صورت بروز خطا
+        // کاهش تعداد درخواست‌های فعال
         Interlocked.Decrement(ref activeRequests);
     }
 });
