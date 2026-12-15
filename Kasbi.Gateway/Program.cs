@@ -1,3 +1,4 @@
+using Kasbi.Gateway;
 using Yarp.ReverseProxy.Health;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,11 +21,15 @@ builder.Services
     .AddReverseProxy()
     .LoadFromConfig(proxyConfig);
 
+// ثبت سیاست بررسی خطاهای ارتباطی و پاسخ‌های ناموفق سرویس
+builder.Services.AddSingleton<IPassiveHealthCheckPolicy, TripFailureRatePolicy>();
+
 // تنظیم بازه و حداقل نمونه برای هر مقصد در آزمایش محلی
 builder.Services.Configure<TransportFailureRateHealthPolicyOptions>(options =>
 {
     options.DetectionWindowSize = TimeSpan.FromSeconds(30);
     options.MinimalTotalCountThreshold = 3;
+    options.DefaultFailureRateLimit = 0.30;
 });
 
 var app = builder.Build();

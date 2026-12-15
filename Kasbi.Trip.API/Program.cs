@@ -14,6 +14,19 @@ long totalRequests = 0;
 // تعریف اندپوینت بررسی سلامت
 app.MapHealthChecks("/health");
 
+// شبیه‌سازی خطا فقط با فعال‌سازی صریح در محیط آزمایش
+if (builder.Configuration.GetValue<bool>("Lab:EnableFaults"))
+{
+    app.MapGet("/lab/2.3.4/{status:int}", (HttpContext context, int status) =>
+    {
+        int port = context.Connection.LocalPort;
+        int code = port == 7002 && status is 500 or 502 or 503 or 504 or 404
+            ? status : 200;
+
+        return Results.Json(new { instancePort = port }, statusCode: code);
+    });
+}
+
 // دریافت اطلاعات سفر
 app.MapGet("/api/trips/{id:int}", async (
     int id,

@@ -1,6 +1,22 @@
+# Lesson 2.3.4 — HTTP status policy
+
+Run from the solution root with no previous instances or other test traffic. This branch enables both health checks. The simulated failures are off by default.
+
+```powershell
+dotnet build
+$env:Lab__EnableFaults = 'true'
+.\Start-Kasbi.ps1
+# Wait for the four services to start.
+.\Test-Lesson-2.3.4.ps1 -Status 500
+```
+
+The test checks exclusion and reactivation on port 7002. Repeat with 502, 503 or 504 after restarting the gateway for a fresh history. Stop the lab and run `Remove-Item Env:Lab__EnableFaults` to clear the setting before your next launch.
+
+---
+
 # Lesson 2.3.2 — Passive health checks
 
-This branch isolates YARP's `TransportFailureRate` policy. Active probes are disabled for the experiment. The Trip API still exposes `/health`.
+The [previous lesson](https://github.com/MostafaJafari1/YarpGatewayLab/tree/c35d304b225fceaa1b51c78357e3f8e79b251d75) isolates YARP's `TransportFailureRate` policy. Active probes are disabled for the experiment. The Trip API still exposes `/health`.
 
 ## Run the experiment
 
