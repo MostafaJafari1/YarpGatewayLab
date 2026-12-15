@@ -1,0 +1,14 @@
+@gatewayUrl = http://localhost:7000
+@tripServiceUrl = http://localhost:7001
+
+### مرحله ۱ - فراخوانی مستقیم سرویس سفر
+GET {{tripServiceUrl}}/api/trips/1001
+Accept: application/json
+
+### مرحله ۲ - فراخوانی سرویس سفر از طریق گیت‌وی
+GET {{gatewayUrl}}/api/trips/1001
+Accept: application/json
+
+### مرحله ۳ - فراخوانی یک مسیر تعریف‌نشده
+GET {{gatewayUrl}}/api/drivers/1001
+Accept: application/json

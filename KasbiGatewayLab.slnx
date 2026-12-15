@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Kasbi.Gateway/Kasbi.Gateway.csproj" />
+  <Project Path="Kasbi.Trip.API/Kasbi.Trip.API.csproj" />
+</Solution>
